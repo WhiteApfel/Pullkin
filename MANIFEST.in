@@ -1,0 +1,6 @@
+include LICENSE
+include README.md
+include requirements.txt
+include pullkin/py.typed
+recursive-include pullkin *.proto
+recursive-include tests *.py

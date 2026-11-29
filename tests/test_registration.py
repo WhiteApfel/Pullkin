@@ -12,11 +12,15 @@ from tests.testdata import (
 )
 
 
+@pytest.mark.integration
 @pytest.mark.asyncio
 async def test_aio_registration():
     client = Pullkin()
-    credentials = await client.register(
-        SENDER_ID, APP_ID, API_KEY, FIREBASE_NAME, ANDROID_CERT, APP_NAME
-    )
+    try:
+        credentials = await client.register(
+            SENDER_ID, APP_ID, API_KEY, FIREBASE_NAME, ANDROID_CERT, APP_NAME
+        )
 
-    assert isinstance(credentials, AppCredentials)
+        assert isinstance(credentials, AppCredentials)
+    finally:
+        await client.close()

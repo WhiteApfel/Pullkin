@@ -1,0 +1,30 @@
+# Pullkin
+
+> Asynchronous Python (`>=3.10`, supporting `3.10–3.15`) client for receiving Firebase Cloud Messaging (FCM/GCM) push notifications directly over Google's MCS protocol (`mtalk.google.com:5228`) without Chromium or an Android emulator.
+
+## Critical Rules for AI Coding Agents
+
+- **Always use `credentials.token`**, never `credentials.fcm.token` by default: `register(..., web_push=False)` is the default and leaves `credentials.fcm` and `credentials.keys` as `None` because Chrome Web Push registration overwrites Android GCM tokens on the same Firebase Installation (`fid`).
+- **`await pullkin.run()` blocks** by awaiting all listener tasks. Use **`await pullkin.start()`** when you need non-blocking background `asyncio.Task`s (e.g. inside FastAPI or bot lifespans).
+- **Always call `await pullkin.stop()`** on shutdown (NOT `pullkin.close()`, which was the `0.14.x` API and now only closes the internal `httpx.AsyncClient`).
+- **Persist `persistent_id`s** via `@pullkin.on_persistent_id()` and pass them as `set[str]` to `await pullkin.add_app(sender_id, credentials, persistent_ids=...)`.
+- **Use `firebase_project_id=...`** on `register()` (`firebase_name=...` is kept only as a deprecated keyword fallback).
+
+## Documentation Pages
+
+- [Home & Use Cases](https://pullkin.readthedocs.io/en/latest/): Overview, target use cases, architecture diagram
+- [Installation](https://pullkin.readthedocs.io/en/latest/guide/install/): Python 3.10–3.15 installation via pip / uv / git
+- [Quickstart](https://pullkin.readthedocs.io/en/latest/guide/quickstart/): Full working registration + credential persistence + listener example
+- [Registration & Tokens](https://pullkin.readthedocs.io/en/latest/guide/registration/): Android GCM vs `web_push=True`, `credentials.token`, `refresh_fcm_installation()`
+- [Listening & Lifecycle](https://pullkin.readthedocs.io/en/latest/guide/listening/): `run()`, `start()`, `listen_coroutine()`, `add_app()`, `stop()`
+- [Handlers & Typed Models](https://pullkin.readthedocs.io/en/latest/guide/handlers/): `@on_notification`, custom Pydantic model auto-conversion, `@on_persistent_id`, `@on_deleted_message`
+- [Reliability & Troubleshooting](https://pullkin.readthedocs.io/en/latest/guide/reliability/): Heartbeats, exponential-backoff reconnect, exceptions, common errors (`404 Device unregistered`, `PHONE_REGISTRATION_ERROR`)
+- [Examples](https://pullkin.readthedocs.io/en/latest/guide/examples/): Persistent IDs, multi-app filters, background service, coroutine polling
+- [Migration Guide & Breaking Changelog](https://pullkin.readthedocs.io/en/latest/guide/migration/): Upgrading from `0.14.x` and `1.0.0a1` to `1.0.0`
+- [API Reference — Client & Core](https://pullkin.readthedocs.io/en/latest/API/modules/): `Pullkin` and `PullkinCore`
+- [API Reference — Models & Types](https://pullkin.readthedocs.io/en/latest/API/types/): `AppCredentials*`, `FirebaseInstallation`, `Message`, `NotificationData`, `PullkinAppData`
+- [API Reference — Exceptions](https://pullkin.readthedocs.io/en/latest/API/exceptions/): `PullkinError`, `PullkinResponseError`, `PullkinRegistrationRetriesError`, `PullkinStreamError`
+
+## Optional Full Context
+
+- [Full Single-File Reference (`llms-full.txt`)](https://pullkin.readthedocs.io/en/latest/llms-full.txt): Compact single-file API summary, canonical code snippet, and breaking-change checklist

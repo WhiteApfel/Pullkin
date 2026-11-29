@@ -1,10 +1,13 @@
-site_name: "Pullkin"
+site_name: Pullkin
+site_url: https://pullkin.readthedocs.io/en/latest/
+site_author: WhiteApfel
+site_description: Asynchronous Python client for receiving FCM/GCM push notifications over Google MCS
 repo_url: https://github.com/whiteapfel/Pullkin
+repo_name: whiteapfel/Pullkin
 
 theme:
-  name: "material"
-  language: ru
-#  custom_dir: 'docs/theme'
+  name: material
+  language: en
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
@@ -12,51 +15,76 @@ theme:
       accent: deep orange
       toggle:
         icon: material/lightbulb-outline
-        name: "Dark Theme"
+        name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
       primary: deep orange
       accent: deep orange
       toggle:
         icon: material/lightbulb
-        name: "Light Theme"
+        name: Switch to light mode
   features:
-    - content.tabs.link
     - content.code.annotate
-    - announce.dismiss
+    - content.code.copy
+    - content.tabs.link
+    - navigation.sections
     - navigation.tabs
-nav:
-- Main: index.md
-- Guide:
-  - Install: guide/install.md
-  - Main methods: guide/methods.md
-  - Example: guide/examples.md
-- API:
-  - Modules: API/modules.md
-  - Types: API/types.md
+    - navigation.top
+    - search.highlight
+    - search.suggest
+    - toc.follow
 
+nav:
+  - Home: index.md
+  - Guide:
+      - Installation: guide/install.md
+      - Quickstart: guide/quickstart.md
+      - Registration & Tokens: guide/registration.md
+      - Listening & Lifecycle: guide/listening.md
+      - Handlers & Typed Models: guide/handlers.md
+      - Reliability & Errors: guide/reliability.md
+      - Examples: guide/examples.md
+      - Migration & Changelog: guide/migration.md
+  - API Reference:
+      - Client & Core: API/modules.md
+      - Models & Types: API/types.md
+      - Exceptions: API/exceptions.md
 
 plugins:
-- search
-- mkdocstrings:
-    handlers:
-      python:
-        options:
-          heading_level: 3
-          show_root_heading: True
-          parameter_headings: false
-          show_source: False
-          docstring_style: google
-          show_if_no_docstring: false
-          members_order: source
-          docstring_section_style: table
-
-##          show_symbol_type_heading: true
-#          docstring_options:
-#            ignore_init_summary: true
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [.]
+          options:
+            heading_level: 3
+            show_root_heading: true
+            show_root_full_path: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            parameter_headings: false
+            show_source: false
+            docstring_style: google
+            show_if_no_docstring: false
+            members_order: source
+            docstring_section_style: table
+            separate_signature: true
+            show_signature_annotations: true
+            merge_init_into_class: true
 
 markdown_extensions:
-- pymdownx.details
-- pymdownx.superfences
-- pymdownx.highlight
-- pymdownx.extra
+  - admonition
+  - pymdownx.details
+  - pymdownx.extra
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - toc:
+      permalink: true

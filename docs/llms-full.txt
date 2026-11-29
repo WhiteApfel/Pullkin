@@ -1,0 +1,105 @@
+# Pullkin — Complete Agent Reference (`llms-full.txt`)
+
+Pullkin is an asynchronous Python (`>=3.10`, supporting `3.10–3.15`) client for receiving Firebase Cloud Messaging (FCM/GCM) push notifications directly over Google's MCS protocol (`mtalk.google.com:5228`).
+
+## Non-Negotiable Rules
+
+1. Read push token from **`credentials.token`**, NOT `credentials.fcm.token` (`register()` defaults to `web_push=False`, leaving `credentials.fcm` as `None`).
+2. **`await pullkin.run(...)` blocks**; use **`await pullkin.start(...)`** for non-blocking background tasks.
+3. Shut down with **`await pullkin.stop()`** (not `close()`).
+4. Persist IDs via **`@pullkin.on_persistent_id()`** (`(sender_id: str, persistent_id: str)`) and pass `persistent_ids: set[str]` to `add_app()`.
+5. Prefer `firebase_project_id=...` (`firebase_name=...` is a legacy alias).
+
+## Canonical Minimal Example
+
+```python
+import asyncio
+from pathlib import Path
+from pullkin import Pullkin
+from pullkin.models import AppCredentials, Message
+from pullkin.proto.mcs_proto import DataMessageStanza
+
+SENDER_ID = "123456789012"
+APP_ID = "1:123456789012:android:abcdef1234567890"
+API_KEY = "AIzaSyExampleApiKey"
+FIREBASE_PROJECT_ID = "my-firebase-project"
+ANDROID_CERT = "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+APP_NAME = "com.example.app"
+
+pullkin = Pullkin(
+    heartbeat_interval=300.0,
+    heartbeat_ack_timeout=30.0,
+    reconnect=True,
+    reconnect_delay=1.0,
+    max_reconnect_delay=60.0,
+    max_reconnect_attempts=None,
+    raise_handler_errors=False,
+)
+
+@pullkin.on_notification()
+async def on_message(message: Message, stanza: DataMessageStanza) -> None:
+    print(message.notification, message.data, message.raw)
+
+@pullkin.on_persistent_id()
+async def on_pid(sender_id: str, persistent_id: str) -> None:
+    ...  # persist to disk/DB
+
+async def main() -> None:
+    creds_path = Path("credentials.json")
+    if creds_path.exists():
+        creds = AppCredentials.model_validate_json(creds_path.read_text(encoding="utf-8"))
+    else:
+        creds = await pullkin.register(
+            sender_id=SENDER_ID,
+            app_id=APP_ID,
+            api_key=API_KEY,
+            firebase_project_id=FIREBASE_PROJECT_ID,
+            android_cert=ANDROID_CERT,
+            app_name=APP_NAME,
+        )
+        creds_path.write_text(creds.model_dump_json(indent=2), encoding="utf-8")
+
+    print("Send pushes to:", creds.token)
+    await pullkin.add_app(SENDER_ID, creds, persistent_ids=set())
+    try:
+        await pullkin.run()
+    finally:
+        await pullkin.stop()
+
+asyncio.run(main())
+```
+
+## Public API Signatures
+
+### `Pullkin(PullkinCore)` (`from pullkin import Pullkin`)
+
+- `__init__(heartbeat_interval: float | None = 300.0, heartbeat_ack_timeout: float | None = 30.0, reconnect: bool = True, reconnect_delay: float = 1.0, max_reconnect_delay: float = 60.0, max_reconnect_attempts: int | None = None, raise_handler_errors: bool = False)`
+- `async register(sender_id: str | int, app_id: str, api_key: str | None = None, firebase_project_id: str | None = None, android_cert: str = "...", app_name: str = "org.chromium.linux", retries: int = 5, web_push: bool = False, firebase_name: str | None = None, retry_delay: float = 1.0) -> AppCredentials`
+- `async refresh_fcm_installation(installation: FirebaseInstallation, api_key: str, firebase_project_id: str, android_cert: str | None = None, app_package: str | None = None) -> FirebaseInstallation`
+- `async add_app(sender_id: str | int, credentials: AppCredentials, persistent_ids: set[str] | None = None, timeout: float | None = 10) -> None`
+- `async start(sender_ids: list[str | int] | None = None, timer: int | float = 0) -> list[asyncio.Task]`
+- `async run(sender_ids: list[str | int] | None = None, timer: int | float = 0) -> None`
+- `async listen_coroutine(sender_id: int | str | None = None) -> AsyncGenerator[Message | None, None]`
+- `async stop(sender_id: str | int | None = None) -> None`
+- `on_notification(handler_filter: Callable[[Message | None, DataMessageStanza], bool] = ...)` (auto-converts first arg to `Message` subclasses, `Message[CustomNotificationData]`, `Optional[T]`, `T | None`)
+- `on_persistent_id()` -> callback `(sender_id: str, persistent_id: str)`
+- `on_deleted_message()` -> callback `(sender_id: str, data_message: DataMessageStanza)`
+
+### Models (`from pullkin.models import ...`)
+
+- `AppCredentials(gcm: AppCredentialsGcm, fcm: AppCredentialsFcm | None = None, keys: AppCredentialsKeys | None = None)` with property `.token -> str`
+- `AppCredentialsGcm(token, app_id, android_id, security_token, installation: FirebaseInstallation | None)`
+- `AppCredentialsFcm(name, token, web, error: AppCredentialsFcmError | None)` with property `.is_success -> bool`
+- `FirebaseInstallation(name, fid, refresh_token, auth_token, auth_token_expires_in)`
+- `Message[NotificationDataType](raw, data, sender_id, priority, notification, fcm_message_id)` + `.to_another_model(model_cls)`
+- `NotificationData(raw, title, body)` (`extra="allow"`)
+
+### Exceptions (`from pullkin.exceptions import ...`)
+
+- `PullkinError` -> `PullkinResponseError`, `PullkinRegistrationRetriesError` (`.errors`), `PullkinStreamError`
+
+## Common Errors & Fixes
+
+- `404 Device unregistered` / `UnregisteredError`: Use `credentials.token` with `web_push=False` (default). Do not enable `web_push=True` for Android tokens.
+- `Error=PHONE_REGISTRATION_ERROR`: Verify `app_id`, `api_key`, `firebase_project_id`, `android_cert`, `app_name`, and reuse cached `credentials.json` instead of registering on every startup.
+- `0.14.x` -> `1.0.0`: `pullkin.aioclient` -> `pullkin.client`; `close()` -> `stop()`; `run()` blocks (use `start()` for non-blocking); `creds.fcm.token` -> `creds.token`.

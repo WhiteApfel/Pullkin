@@ -1,5 +1,5 @@
 import firebase_admin
-import pytest_asyncio
+import pytest
 from firebase_admin import credentials, messaging
 
 from tests.testdata import SERVICE_ACCOUNT_CRED
@@ -7,6 +7,8 @@ from tests.testdata import SERVICE_ACCOUNT_CRED
 
 class FirebaseAdmin:
     def __init__(self):
+        if SERVICE_ACCOUNT_CRED is None:
+            pytest.skip("FIREBASE_SERVICE_ACCOUNT is not configured")
         self.cred = credentials.Certificate(SERVICE_ACCOUNT_CRED)
         self.app_fcm = firebase_admin.initialize_app(self.cred)
 
@@ -26,6 +28,6 @@ class FirebaseAdmin:
         )
 
 
-@pytest_asyncio.fixture(scope="function")
-async def fcm(event_loop, monkeypatch):
+@pytest.fixture(scope="function")
+def fcm():
     return FirebaseAdmin()

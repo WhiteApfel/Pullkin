@@ -1,39 +1,55 @@
-# Installation Guide
+---
+description: Install Pullkin on Python 3.10 through 3.15 using pip, uv, or directly from GitHub source.
+---
 
-Pullkin supports Python versions 3.10 through 3.13 
-due to the use of new syntax features, such as `str | bytes`.
+# Installation
 
-To install the Pullkin library, you have several options depending on your setup and requirements. 
-Below are instructions for installation via PyPI, SSH, and direct repository cloning.
+Pullkin supports **Python 3.10 through 3.15** and uses pure-Python + standard `cryptography` wheels (with no legacy `oscrypto` dependency).
 
-## Installation via PyPI
+=== "pip (PyPI)"
 
-The easiest way to install Pullkin is from the Python Package Index (PyPI) using `pip`:
+    ```bash
+    python -m pip install pullkin
+    ```
+
+=== "uv"
+
+    ```bash
+    uv add pullkin
+    ```
+
+=== "pip (GitHub)"
+
+    Install the latest development version directly from GitHub:
+
+    ```bash
+    python -m pip install git+https://github.com/WhiteApfel/Pullkin.git
+    ```
+
+=== "From source"
+
+    Clone the repository and install in editable mode:
+
+    ```bash
+    git clone https://github.com/WhiteApfel/Pullkin.git
+    cd Pullkin
+    python -m pip install -e .
+    ```
+
+## Development & Testing Dependencies
+
+If you plan to contribute or run the test suite and docs locally:
 
 ```bash
-pyhton -m pip install pullkin
+python -m pip install -r requirements-dev.txt -r docs/requirements.txt
 ```
 
-This will install the latest stable version of Pullkin from PyPI.
-
-## Installation via SSH
-
-If you prefer to install directly from the GitHub repository over SSH, use the following command:
+Run offline unit tests and linting:
 
 ```bash
-python -m pip install git+https://github.com/whiteapfel/pullkin.git
+pytest --asyncio-mode=strict -m "not integration"
+flake8 ./pullkin/ --max-complexity=10 --max-line-length=127
 ```
 
-Ensure you have set up SSH access to GitHub before using this command.
-
-## Installation via Repository Cloning
-
-Alternatively, you can clone the repository and install the library manually:
-
-```bash
-git clone https://github.com/whiteapfel/pullkin.git
-cd pullkin
-pip install .
-```
-
-This approach is useful if you want to work with the latest changes or modify the code locally.
+!!! note "Integration tests"
+    Tests marked `@pytest.mark.integration` require live Firebase credentials and network access to Google MCS/FCM endpoints. Skip them in offline environments with `-m "not integration"`.

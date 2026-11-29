@@ -1,8 +1,9 @@
-# Modul
-
-::: pullkin.core.PullkinCore
+# Client & Core Reference
 
 ::: pullkin.Pullkin
     options:
-        docstring_options:
-            ignore_init_summary: false
+      show_bases: true
+
+::: pullkin.core.PullkinCore
+    options:
+      show_bases: false

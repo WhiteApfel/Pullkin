@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pullkin.readthedocs.io/en/latest/sitemap.xml

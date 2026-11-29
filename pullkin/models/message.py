@@ -78,7 +78,7 @@ class Message(BaseModel, Generic[NotificationDataType]):
 
         If you use a handler with type hinting, the message model will be converted automatically.
 
-        Example: Example: Manually convert
+        Example: Manually convert
             ```python
             message: Message = ...
 
@@ -91,7 +91,7 @@ class Message(BaseModel, Generic[NotificationDataType]):
             my_message: MyMessage[MyNotificationData] = MyMessage[MyNotificationData].model_validate(message.raw)
             ```
 
-        Example: Example: Auto convert with handler-style
+        Example: Auto convert with handler-style
             ```python
             @pullkin.on_notification()
             async def on_notification(notification: MyMessage[MyNotificationData], data_message: DataMessageStanza):
