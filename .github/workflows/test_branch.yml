@@ -43,10 +43,6 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
-      - uses: Firenza/secrets-to-env@v1.1.0
-        with:
-          secrets: ${{ toJSON(secrets) }}
-          secret_filter_regex: FIREBASE_*
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -56,4 +52,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
       - name: Run live integration tests
+        env:
+          FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FIREBASE_SERVER_KEY: ${{ secrets.FIREBASE_SERVER_KEY }}
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_ANDROID_CERT: ${{ secrets.FIREBASE_ANDROID_CERT }}
+          FIREBASE_NAME: ${{ secrets.FIREBASE_NAME }}
+          FIREBASE_APP_NAME: ${{ secrets.FIREBASE_APP_NAME }}
         run: pytest --asyncio-mode=strict -m integration -v
