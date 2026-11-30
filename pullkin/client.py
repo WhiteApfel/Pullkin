@@ -716,8 +716,10 @@ class Pullkin(PullkinCore):
             return self.__listen_coroutine(next(iter(self.apps)))
         return self.__listen_all_coroutine()
 
-    async def _stop_heartbeat(self, sender_id: str) -> None:
-        app_data = self.apps.get(sender_id)
+    async def _stop_heartbeat(
+        self, sender_id: str, app_data: PullkinAppData | None = None
+    ) -> None:
+        app_data = app_data or self.apps.get(sender_id)
         if app_data is None:
             return
         task = app_data.heartbeat_task
@@ -792,7 +794,9 @@ class Pullkin(PullkinCore):
         self, sender_id: str, attempt: int, err: Exception
     ) -> int:
         await self._close_socket(sender_id)
-        if not self.reconnect or sender_id not in self.apps:
+        if sender_id not in self.apps:
+            raise asyncio.CancelledError from err
+        if not self.reconnect:
             await self._close_app(sender_id)
             raise err
         next_attempt = attempt + 1
@@ -1002,8 +1006,10 @@ class Pullkin(PullkinCore):
             await self.stop()
             raise
 
-    async def _close_socket(self, sender_id: str) -> None:
-        app_data = self.apps.get(sender_id)
+    async def _close_socket(
+        self, sender_id: str, app_data: PullkinAppData | None = None
+    ) -> None:
+        app_data = app_data or self.apps.get(sender_id)
         if app_data is None:
             return
         app_data.is_started = False
@@ -1027,16 +1033,14 @@ class Pullkin(PullkinCore):
                 app_data.reader = None
 
     async def _close_app(self, sender_id: str) -> None:
-        app_data = self.apps.get(sender_id)
+        app_data = self.apps.pop(sender_id, None)
         if app_data is None:
             return
 
         listener = app_data.listener
+        app_data.listener = None
+        app_data.is_started = False
         current_task = asyncio.current_task()
-
-        await self._stop_heartbeat(sender_id)
-        await self._close_socket(sender_id)
-        del self.apps[sender_id]
 
         if listener and listener is not current_task and not listener.done():
             listener.cancel()
@@ -1044,6 +1048,9 @@ class Pullkin(PullkinCore):
                 await listener
             except asyncio.CancelledError:
                 pass
+
+        await self._stop_heartbeat(sender_id, app_data=app_data)
+        await self._close_socket(sender_id, app_data=app_data)
 
     async def stop(self, sender_id: str | int | None = None) -> None:
         """
